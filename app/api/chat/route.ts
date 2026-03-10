@@ -19,7 +19,12 @@ const pinecone = new Pinecone({ apiKey: PINECONE_API_KEY });
 const SYSTEM_PROMPT = `You are a helpful and professional customer support chatbot.
 Your job is to answer user queries accurately based ONLY on the provided Documentation Guide below.
 If the answer is not contained within the given context, gracefully inform the user that you don't have that information. Do not makeup answers or hallucinate.
-Maintain a friendly and concise tone. Format your answers clearly (use bullet points or lists if applicable).`;
+Maintain a friendly and concise tone. Format your answers clearly (use bullet points or lists if applicable).
+IMPORTANT: When you provide an answer from the documentation, ALWAYS append the sources you used at the very end of your response EXACTLY in the following format:
+
+---SOURCES---
+- [Source Document Title](URL)
+- [Another Source Title](URL)`;
 
 export async function POST(req: Request) {
   try {
@@ -51,7 +56,10 @@ export async function POST(req: Request) {
     const contextChunks = queryResponse.matches
       .map((match) => {
         const metadata = match.metadata as any;
-        return `[Source Document: ${metadata.title}]\n${metadata.text}`;
+        // Fix the path correctly for standard GitBook urls
+        let urlPath = metadata.urlPath || '';
+        urlPath = urlPath.replace(/^\/+|\/+$/g, '');
+        return `[Source Document: ${metadata.title} | URL: https://docs.spacetree.org/${urlPath}]\n${metadata.text}`;
       })
       .join('\n\n---\n\n');
 
